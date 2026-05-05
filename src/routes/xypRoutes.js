@@ -6,68 +6,16 @@ function createXypRouter(xypService = new XypService()) {
 
   /**
    * @swagger
-   * /api/xyp/sign:
+   * /api/xyp/get-citizen-info:
    *   post:
-   *     summary: Create a signature
-   *     description: Generates a digital signature using the XYP token
+   *     summary: Get citizen info by regnum
+   *     description: Retrieves citizen information using regnum
    *     requestBody:
    *       required: true
    *       content:
    *         application/json:
    *           schema:
-   *             $ref: '#/components/schemas/SignRequest'
-   *     responses:
-   *       200:
-   *         description: Signature created successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/SignResponse'
-   *       400:
-   *         description: Missing required field
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ErrorResponse'
-   *       500:
-   *         description: Server error
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ErrorResponse'
-   */
-  router.post('/sign', (req, res) => {
-    try {
-      const { timestamp } = req.body;
-
-      if (!timestamp) {
-        return res
-          .status(400)
-          .json({ error: 'Missing required field: timestamp' });
-      }
-
-      const signData = xypService.createSignature(
-        xypService.config.token,
-        timestamp,
-      );
-      res.json(signData);
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  /**
-   * @swagger
-   * /api/xyp/signature:
-   *   post:
-   *     summary: Get citizen info by digital signature
-   *     description: Authenticates citizen using digital signature and retrieves ID card info
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             $ref: '#/components/schemas/SignatureRequest'
+   *             $ref: '#/components/schemas/RegnumRequest'
    *     responses:
    *       200:
    *         description: Citizen information retrieved successfully
@@ -84,20 +32,64 @@ function createXypRouter(xypService = new XypService()) {
    *             schema:
    *               $ref: '#/components/schemas/ErrorResponse'
    */
-  router.post('/signature', async (req, res) => {
+  router.post('/get-citizen-info', async (req, res) => {
     try {
-      const { signature, serialNumber, timestamp } = req.body;
+      const { regnum } = req.body;
 
-      if (!signature || !serialNumber || !timestamp) {
+      if (!regnum) {
+        return res
+          .status(400)
+          .json({ error: 'Missing required field: regnum' });
+      }
+
+      const result = await xypService.getCitizenInfoByRegnum(regnum);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  /**
+   * @swagger
+   * /api/xyp/get-legal-entity-general-info:
+   *   post:
+   *     summary: Get legal entity info by regnum
+   *     description: Retrieves legal entity information using regnum
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/RegnumLegalEntityRequest'
+   *     responses:
+   *       200:
+   *         description: Legal entity information retrieved successfully
+   *       400:
+   *         description: Missing required fields
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
+   *       500:
+   *         description: Server error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
+   */
+  router.post('/get-legal-entity-general-info', async (req, res) => {
+    try {
+      const { legalEntityNumber, regnum } = req.body;
+
+      if (!legalEntityNumber || !regnum) {
         return res.status(400).json({
-          error: 'Missing required fields: signature, serialNumber, timestamp',
+          error: 'Missing required fields: legalEntityNumber, regnum',
         });
       }
 
-      const result = await xypService.getCitizenInfoBySignature(
-        signature,
-        serialNumber,
-        timestamp,
+      const result = await xypService.getLegalEntityGeneralInfo(
+        legalEntityNumber,
+        regnum,
       );
       res.json(result);
     } catch (error) {
@@ -107,19 +99,19 @@ function createXypRouter(xypService = new XypService()) {
 
   /**
    * @swagger
-   * /api/xyp/otp:
+   * /api/xyp/get-legal-entity-info-with-regnum:
    *   post:
-   *     summary: Get citizen info by OTP
-   *     description: Authenticates citizen using OTP code and retrieves ID card info
+   *     summary: Get legal entity info with regnum
+   *     description: Retrieves legal entity information using regnum
    *     requestBody:
    *       required: true
    *       content:
    *         application/json:
    *           schema:
-   *             $ref: '#/components/schemas/OtpRequest'
+   *             $ref: '#/components/schemas/RegnumLegalEntityRequest'
    *     responses:
    *       200:
-   *         description: Citizen information retrieved successfully
+   *         description: Legal entity information retrieved successfully
    *       400:
    *         description: Missing required fields
    *         content:
@@ -133,14 +125,67 @@ function createXypRouter(xypService = new XypService()) {
    *             schema:
    *               $ref: '#/components/schemas/ErrorResponse'
    */
-  router.post('/otp', async (req, res) => {
+  router.post('/get-legal-entity-info-with-regnum', async (req, res) => {
     try {
-      const { otp } = req.body;
+      const { legalEntityNumber, regnum } = req.body;
 
-      const result = await xypService.getCitizenInfoByOTP(otp);
+      if (!legalEntityNumber || !regnum) {
+        return res.status(400).json({
+          error: 'Missing required fields: legalEntityNumber, regnum',
+        });
+      }
+
+      const result = await xypService.getLegalEntityInfoWithRegnum(
+        legalEntityNumber,
+        regnum,
+      );
       res.json(result);
     } catch (error) {
-      console.error(error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  /**
+   * @swagger
+   * /api/xyp/get-legal-entity-info:
+   *   post:
+   *     summary: Get legal entity info
+   *     description: Retrieves legal entity information using legal entity number
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/LegalEntityNumberRequest'
+   *     responses:
+   *       200:
+   *         description: Legal entity information retrieved successfully
+   *       400:
+   *         description: Missing required fields
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
+   *       500:
+   *         description: Server error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
+   */
+  router.post('/get-legal-entity-info', async (req, res) => {
+    try {
+      const { legalEntityNumber } = req.body;
+
+      if (!legalEntityNumber) {
+        return res.status(400).json({
+          error: 'Missing required fields: legalEntityNumber',
+        });
+      }
+
+      const result = await xypService.getLegalEntityInfo(legalEntityNumber);
+      res.json(result);
+    } catch (error) {
       res.status(500).json({ error: error.message });
     }
   });
